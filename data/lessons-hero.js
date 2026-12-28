@@ -135,7 +135,7 @@ window.DockerGuide.lessons.push(
     visualSteps: [
       { label: "Stage 1: Build (SDK)", detail: "Mənbə kod burada compile olunur", state: "image" },
       { label: "Stage 2: Alpine / Distroless", detail: "Yalnız binary/dist qalır", state: "created" },
-      { label: "USER app + --read-only", detail: "Non-root,最小 hüquqlu runtime", state: "running" }
+      { label: "USER app + --read-only", detail: "Non-root, minimum hüquqlu runtime", state: "running" }
     ],
     visualCaption: "Mətn izahı: Multi-stage + non-root + minimal base image production təhlükəsizliyinin üç dayağıdır.",
     syntax: [
