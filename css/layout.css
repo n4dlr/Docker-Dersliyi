@@ -178,13 +178,16 @@
   pointer-events: auto;
 }
 
-/* Reading progress line */
+/* Reading progress line — pinned cleanly to top edge, never floats mid-screen */
 .reading-progress {
-  position: sticky;
-  top: calc(var(--header-h) + env(safe-area-inset-top, 0px));
-  z-index: calc(var(--z-header) - 1);
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  z-index: calc(var(--z-header) + 2);
   height: 3px;
-  background: var(--surface-2);
+  background: transparent;
+  pointer-events: none;
 }
 
 .reading-progress__fill {

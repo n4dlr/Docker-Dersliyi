@@ -73,6 +73,12 @@
     border-bottom: 1px solid var(--border);
     vertical-align: top;
   }
+  .flag-table th:first-child,
+  .flag-table td:first-child {
+    width: 1%;
+    white-space: nowrap;
+    padding-right: var(--sp-4);
+  }
   .flag-table th {
     font-size: var(--text-xs);
     color: var(--text-muted);

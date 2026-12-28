@@ -323,6 +323,10 @@
   overflow-wrap: anywhere;
 }
 
+.flag-table td:first-child code {
+  white-space: nowrap;
+}
+
 .flag-table td::before {
   content: attr(data-label) ": ";
   font-weight: 700;
