@@ -1,7 +1,34 @@
-/* Quiz engine — keyboard (1-4), aria-live feedback, saves score */
+/* Quiz engine — shuffled options per attempt, keyboard (1-4), aria-live feedback */
 (function () {
   "use strict";
   window.DockerGuide = window.DockerGuide || {};
+
+  function shuffleArray(arr) {
+    var copy = arr.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function prepareQuestions(questions) {
+    return questions.map(function (q) {
+      var tagged = q.options.map(function (text, idx) {
+        return { text: text, isCorrect: idx === q.answer };
+      });
+      var shuffled = shuffleArray(tagged);
+      var correctIdx = shuffled.findIndex(function (item) { return item.isCorrect; });
+      return {
+        q: q.q,
+        options: shuffled.map(function (item) { return item.text; }),
+        answer: correctIdx,
+        explanation: q.explanation
+      };
+    });
+  }
 
   function mountQuiz(container, lessonId, questions, onComplete) {
     if (!container) return;
@@ -11,6 +38,7 @@
       return;
     }
 
+    var activeQuestions = prepareQuestions(questions);
     var answers = {};
     var currentIdx = 0;
     var finished = false;
@@ -65,19 +93,19 @@
 
     function calcScore() {
       var s = 0;
-      questions.forEach(function (q, i) {
+      activeQuestions.forEach(function (q, i) {
         if (answers[i] === q.answer) s++;
       });
       return s;
     }
 
     function render() {
-      var q = questions[currentIdx];
+      var q = activeQuestions[currentIdx];
       var chosen = answers[currentIdx];
       var hasChosen = typeof chosen === "number";
 
-      counter.textContent = "Sual " + (currentIdx + 1) + " / " + questions.length;
-      scoreBadge.textContent = "Düzgün: " + calcScore() + " / " + questions.length;
+      counter.textContent = "Sual " + (currentIdx + 1) + " / " + activeQuestions.length;
+      scoreBadge.textContent = "Düzgün: " + calcScore() + " / " + activeQuestions.length;
       qText.textContent = q.q;
       optsWrap.textContent = "";
 
@@ -105,12 +133,12 @@
         feedback.textContent = (ok ? "Doğrudur! " : "Bu dəfə uyğun gəlmədi. ") + q.explanation;
         feedback.style.color = ok ? "var(--success)" : "var(--warning)";
       } else {
-        feedback.textContent = "Cavabı seç (klaviaturada 1–4 düymələri də işləyir).";
+        feedback.textContent = "Cavabı seç (variantlar hər cəhddə qarışdırılır; klaviaturada 1–4 düymələri işləyir).";
         feedback.style.color = "var(--text-muted)";
       }
 
       prevBtn.disabled = currentIdx === 0;
-      if (currentIdx === questions.length - 1) {
+      if (currentIdx === activeQuestions.length - 1) {
         nextBtn.textContent = finished ? "Yenidən başla" : "Nəticəni saxla";
       } else {
         nextBtn.textContent = "Növbəti sual";
@@ -130,12 +158,13 @@
     });
 
     nextBtn.addEventListener("click", function () {
-      if (currentIdx < questions.length - 1) {
+      if (currentIdx < activeQuestions.length - 1) {
         currentIdx++;
         render();
         return;
       }
       if (finished) {
+        activeQuestions = prepareQuestions(questions);
         answers = {};
         currentIdx = 0;
         finished = false;
@@ -145,12 +174,12 @@
       finished = true;
       var score = calcScore();
       var saved = window.DockerGuide.progress
-        ? window.DockerGuide.progress.setQuizScore(lessonId, score, questions.length)
+        ? window.DockerGuide.progress.setQuizScore(lessonId, score, activeQuestions.length)
         : false;
-      feedback.textContent = "Nəticə: " + score + " / " + questions.length +
+      feedback.textContent = "Nəticə: " + score + " / " + activeQuestions.length +
         (saved ? " (yadda saxlanıldı)." : " (yaddaş əlçatan deyil, yalnız ekranda göstərilir).");
       feedback.style.color = score >= 4 ? "var(--success)" : "var(--primary)";
-      if (typeof onComplete === "function") onComplete(score, questions.length);
+      if (typeof onComplete === "function") onComplete(score, activeQuestions.length);
       render();
     });
 
@@ -158,7 +187,7 @@
     container.addEventListener("keydown", function (e) {
       if (e.key >= "1" && e.key <= "4") {
         var idx = Number(e.key) - 1;
-        if (idx < questions[currentIdx].options.length) choose(idx);
+        if (idx < activeQuestions[currentIdx].options.length) choose(idx);
       }
     });
 
@@ -166,6 +195,7 @@
   }
 
   window.DockerGuide.quiz = {
+    prepareQuestions: prepareQuestions,
     mountQuiz: mountQuiz
   };
 })();

@@ -581,19 +581,18 @@
   justify-content: space-between;
   padding: 6px 12px;
   border-radius: 6px;
-  background: rgba(36, 150, 237, 0.22);
-  border: 1px solid rgba(36, 150, 237, 0.5);
+  background: #0B192B;
+  border: 1px solid #304A69;
+  color: #C3D4E8; /* >= 11.5:1 contrast even when passive */
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  opacity: 0.35;
-  transform: translateY(-6px);
-  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+  opacity: 1;
+  transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .layer-item.is-active {
-  opacity: 1;
-  transform: translateY(0);
-  background: rgba(34, 211, 197, 0.22);
+  color: #E6F0FA;
+  background: #0C2B33;
   border-color: var(--accent);
 }
 

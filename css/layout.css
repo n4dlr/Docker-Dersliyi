@@ -320,7 +320,7 @@ body.is-focus-mode .lesson-shell {
   grid-template-columns: minmax(0, 1fr) !important;
 }
 
-/* Lifecycle step highlight */
+/* Lifecycle step highlight — high contrast (>= 4.5:1) even when passive */
 .lifecycle-steps {
   display: flex;
   flex-direction: column;
@@ -333,19 +333,26 @@ body.is-focus-mode .lesson-shell {
   gap: 2px;
   padding: var(--sp-3);
   border-radius: var(--r-input);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  opacity: 0.4;
-  transform: translateY(4px);
-  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+  background: #0B192B;
+  border: 1px solid #304A69;
+  color: #C3D4E8; /* 11.5:1+ on dark terminal */
+  opacity: 1;
+  transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.lifecycle-step .muted {
+  color: #9EB4CC; /* >= 8.16:1 on dark terminal */
 }
 
 .lifecycle-step.is-active {
-  opacity: 1;
-  transform: translateY(0);
+  background: #10253E;
+  border-color: #2E80C4;
+  color: #E6F0FA;
 }
 
 .lifecycle-step.is-current {
   border-color: var(--accent);
-  background: rgba(34, 211, 197, 0.16);
+  border-width: 2px;
+  background: #0C2B33;
+  color: #E6F0FA;
 }

@@ -51,11 +51,24 @@
     window.setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 3000);
   }
 
-  function copyText(text) {
+  function copyText(text, btn) {
+    function markCopied() {
+      showToast("Komanda kopyalandı", "success");
+      if (btn) {
+        var orig = btn.getAttribute("data-orig-label") || "Kopyala";
+        btn.setAttribute("data-orig-label", orig);
+        btn.classList.add("is-copied");
+        btn.textContent = "Kopyalandı ✓";
+        window.setTimeout(function () {
+          btn.classList.remove("is-copied");
+          btn.textContent = "";
+          btn.appendChild(iconSvg("i-copy", true));
+          btn.appendChild(document.createTextNode(orig));
+        }, 1500);
+      }
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () {
-        showToast("Komanda kopyalandı", "success");
-      }, function () {
+      navigator.clipboard.writeText(text).then(markCopied, function () {
         showToast("Kopyalama alınmadı — mətni əl ilə seçin", "error");
       });
     } else {
@@ -78,9 +91,13 @@
     var copyBtn = el("button", { type: "button", class: "btn btn--ghost btn--sm" });
     copyBtn.appendChild(iconSvg("i-copy", true));
     copyBtn.appendChild(document.createTextNode("Kopyala"));
-    copyBtn.addEventListener("click", function () { copyText(codeText); });
+    copyBtn.addEventListener("click", function () { copyText(codeText, copyBtn); });
     actions.appendChild(wrapBtn);
     actions.appendChild(copyBtn);
+    if (lang === "bash" && /^docker\s+/m.test(codeText)) {
+      var tryBtn = el("a", { href: "#terminal", class: "btn btn--ghost btn--sm" }, "Sına →");
+      actions.appendChild(tryBtn);
+    }
     head.appendChild(actions);
     block.appendChild(head);
 
@@ -263,7 +280,7 @@
     var lastId = DG.progress.getLastLesson();
     var lastLesson = DG.lessons.find(function (l) { return l.id === lastId; }) || DG.lessons[0];
 
-    var hero = el("section", { class: "section-block card" });
+    var hero = el("section", { class: "section-block card hero-interactive" });
     var hGrid = el("div", { class: "grid grid--2", style: "align-items:center;" });
     var hLeft = el("div", { class: "stack" });
     hLeft.appendChild(el("span", { class: "badge badge--accent" }, "Azərbaycan dilində · 42 dərs · 210 test sualı"));
@@ -310,27 +327,60 @@
     pCard.appendChild(bar);
     main.appendChild(pCard);
 
-    /* 12 Section cards */
+    /* 12 Section cards with interactive filter */
     var secHead = el("div", { class: "section-head" });
     secHead.appendChild(el("h2", null, "Yol xəritəsi — 12 bölmə"));
     secHead.appendChild(el("span", { class: "xs muted" }, "Qısayol: Ctrl+K axtarış · ? bütün qısayollar"));
     main.appendChild(secHead);
 
+    var filterBar = el("div", { class: "chip-bar", style: "margin-bottom:16px;" });
     var grid = el("div", { class: "grid grid--2 grid--3 grid--4" });
-    DG.sections.slice().sort(function (a, b) { return a.order - b.order; }).forEach(function (sec) {
-      var list = DG.lessons.filter(function (l) { return l.sectionId === sec.id; }).sort(function (a, b) { return a.id - b.id; });
-      var secDone = list.filter(function (l) { return DG.progress.isLessonDone(l.id); }).length;
-      var card = el("article", { class: "lesson-card" + (secDone === list.length && list.length ? " is-done" : "") });
-      var meta = el("div", { class: "lesson-card__meta" });
-      meta.appendChild(el("span", null, "Bölmə " + sec.order));
-      meta.appendChild(el("span", { class: "badge " + (secDone === list.length && list.length ? "badge--success" : "badge--neutral") }, secDone + " / " + list.length));
-      card.appendChild(meta);
-      card.appendChild(el("h3", { style: "margin:0;" }, sec.title));
-      card.appendChild(el("p", { class: "small muted", style: "margin:0;" }, sec.description));
-      if (list.length) card.appendChild(el("a", { href: "#ders-" + list[0].id, class: "btn btn--secondary btn--sm" }, "Bölməni aç →"));
-      grid.appendChild(card);
-    });
+    var activeFilter = "all";
+    var filterDefs = [
+      ["all", "Hamısı (12)"],
+      ["start", "Təməl (Giriş–Container)"],
+      ["build", "Dockerfile / Data / Network"],
+      ["pro", "Compose / Swarm / Layihələr"]
+    ];
+    function matchFilter(sec) {
+      if (activeFilter === "all") return true;
+      if (activeFilter === "start") return sec.order >= 1 && sec.order <= 4;
+      if (activeFilter === "build") return sec.order >= 5 && sec.order <= 7;
+      if (activeFilter === "pro") return sec.order >= 8;
+      return true;
+    }
+    function renderRoadmap() {
+      filterBar.textContent = "";
+      filterDefs.forEach(function (fd) {
+        var b = el("button", { type: "button", class: "chip" + (activeFilter === fd[0] ? " is-active" : "") }, fd[1]);
+        b.addEventListener("click", function () { activeFilter = fd[0]; renderRoadmap(); });
+        filterBar.appendChild(b);
+      });
+      grid.textContent = "";
+      DG.sections.slice().sort(function (a, b) { return a.order - b.order; }).filter(matchFilter).forEach(function (sec) {
+        var list = DG.lessons.filter(function (l) { return l.sectionId === sec.id; }).sort(function (a, b) { return a.id - b.id; });
+        var secDone = list.filter(function (l) { return DG.progress.isLessonDone(l.id); }).length;
+        var card = el("article", { class: "lesson-card" + (secDone === list.length && list.length ? " is-done" : "") });
+        var meta = el("div", { class: "lesson-card__meta" });
+        meta.appendChild(el("span", null, "Bölmə " + sec.order));
+        meta.appendChild(el("span", { class: "badge " + (secDone === list.length && list.length ? "badge--success" : "badge--neutral") }, secDone + " / " + list.length));
+        card.appendChild(meta);
+        card.appendChild(el("h3", { style: "margin:0;" }, sec.title));
+        card.appendChild(el("p", { class: "small muted", style: "margin:0;" }, sec.description));
+        if (list.length) {
+          var sBar = el("div", { class: "progress-bar", style: "height:6px;" });
+          var sFill = el("div", { class: "progress-bar__fill" });
+          sFill.style.width = Math.round((secDone / list.length) * 100) + "%";
+          sBar.appendChild(sFill);
+          card.appendChild(sBar);
+          card.appendChild(el("a", { href: "#ders-" + list[0].id, class: "btn btn--secondary btn--sm" }, "Bölməni aç →"));
+        }
+        grid.appendChild(card);
+      });
+    }
+    main.appendChild(filterBar);
     main.appendChild(grid);
+    renderRoadmap();
   }
 
   /* ---- VIEW 2: Lesson (#ders-N) ---- */
@@ -410,29 +460,46 @@
     var vSec = el("section", { class: "lesson-section", id: "s-vizual" });
     vSec.appendChild(el("h2", null, "Vizual sxem"));
     var player = el("div", { class: "anim-player" });
-    var pHead = el("div", { class: "row-wrap", style: "justify-content:space-between; margin-bottom:8px;" });
-    pHead.appendChild(el("strong", { class: "small" }, lesson.title));
-    pHead.appendChild(el("span", { class: "xs muted", "data-anim-label": "" }, ""));
-    player.appendChild(pHead);
-    var stage = el("div", { class: "anim-stage" });
-    var stepsWrap = el("div", { class: "lifecycle-steps" });
-    lesson.visualSteps.forEach(function (st, i) {
-      var stepEl = el("div", { class: "lifecycle-step", "data-anim-step": String(i) });
-      stepEl.appendChild(el("strong", { class: "small mono" }, (i + 1) + ". " + st.label));
-      stepEl.appendChild(el("span", { class: "xs muted" }, st.detail));
-      stepsWrap.appendChild(stepEl);
-    });
-    stage.appendChild(stepsWrap);
-    player.appendChild(stage);
-    var controls = el("div", { class: "row-wrap" });
-    controls.appendChild(el("button", { type: "button", class: "btn btn--primary btn--sm", "data-anim-play": "" }, "Başlat"));
-    controls.appendChild(el("button", { type: "button", class: "btn btn--secondary btn--sm", "data-anim-next": "" }, "Addım"));
-    controls.appendChild(el("button", { type: "button", class: "btn btn--ghost btn--sm", "data-anim-reset": "" }, "Sıfırla"));
-    player.appendChild(controls);
-    player.appendChild(el("p", { class: "xs muted", style: "margin:12px 0 0;" }, lesson.visualCaption));
-    vSec.appendChild(player);
-    article.appendChild(vSec);
-    DG.animations.createStepPlayer(player, lesson.visualSteps);
+    var sceneCfg = DG.animations.DIAGRAM_CONFIGS && DG.animations.DIAGRAM_CONFIGS[lesson.id];
+    if (lesson.id === 5 && DG.animations.createPullDiagramPlayer) {
+      var pullHost = el("div");
+      player.appendChild(pullHost);
+      player.appendChild(el("p", { class: "xs muted", style: "margin:12px 0 0;" }, lesson.visualCaption));
+      vSec.appendChild(player);
+      article.appendChild(vSec);
+      DG.animations.createPullDiagramPlayer(pullHost);
+    } else if (sceneCfg && DG.animations.createSceneDiagramPlayer) {
+      var sceneHost = el("div");
+      player.appendChild(sceneHost);
+      player.appendChild(el("p", { class: "xs muted", style: "margin:12px 0 0;" }, lesson.visualCaption));
+      vSec.appendChild(player);
+      article.appendChild(vSec);
+      DG.animations.createSceneDiagramPlayer(sceneHost, sceneCfg);
+    } else {
+      var pHead = el("div", { class: "row-wrap", style: "justify-content:space-between; margin-bottom:8px;" });
+      pHead.appendChild(el("strong", { class: "small" }, lesson.title));
+      pHead.appendChild(el("span", { class: "xs muted", "data-anim-label": "" }, ""));
+      player.appendChild(pHead);
+      var stage = el("div", { class: "anim-stage" });
+      var stepsWrap = el("div", { class: "lifecycle-steps" });
+      lesson.visualSteps.forEach(function (st, i) {
+        var stepEl = el("div", { class: "lifecycle-step", "data-anim-step": String(i) });
+        stepEl.appendChild(el("strong", { class: "small mono" }, (i + 1) + ". " + st.label));
+        stepEl.appendChild(el("span", { class: "xs muted" }, st.detail));
+        stepsWrap.appendChild(stepEl);
+      });
+      stage.appendChild(stepsWrap);
+      player.appendChild(stage);
+      var controls = el("div", { class: "row-wrap" });
+      controls.appendChild(el("button", { type: "button", class: "btn btn--primary btn--sm", "data-anim-play": "" }, "Başlat"));
+      controls.appendChild(el("button", { type: "button", class: "btn btn--secondary btn--sm", "data-anim-next": "" }, "Addım"));
+      controls.appendChild(el("button", { type: "button", class: "btn btn--ghost btn--sm", "data-anim-reset": "" }, "Sıfırla"));
+      player.appendChild(controls);
+      player.appendChild(el("p", { class: "xs muted", style: "margin:12px 0 0;" }, lesson.visualCaption));
+      vSec.appendChild(player);
+      article.appendChild(vSec);
+      DG.animations.createStepPlayer(player, lesson.visualSteps);
+    }
 
     var sySec = el("section", { class: "lesson-section stack", id: "s-sintaksis" });
     sySec.appendChild(el("h2", null, "Komandanın sintaksisi"));
