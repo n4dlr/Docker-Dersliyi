@@ -1,0 +1,33 @@
+/* GPU-friendly animations (transform & opacity only) */
+@keyframes whaleFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.hero-whale {
+  max-width: 360px;
+  max-height: 40dvh;
+  margin: 0 auto;
+  animation: whaleFloat 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-paused .hero-whale,
+.is-offscreen .hero-whale {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-whale {
+    animation: none;
+  }
+}

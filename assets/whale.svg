@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-labelledby="whale-title whale-desc">
+  <title id="whale-title">Konteyner daşıyan stilizə olunmuş balina</title>
+  <desc id="whale-desc">Təlim məqsədli orijinal vektor illüstrasiya: üç rəngli konteyner daşıyan balina sakit dəniz dalğaları üzərində üzür.</desc>
+  <defs>
+    <linearGradient id="seaBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22D3C5" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#2496ED" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="whaleBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2EA8F7"/>
+      <stop offset="100%" stop-color="#1268B3"/>
+    </linearGradient>
+    <linearGradient id="whaleBelly" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#B8E4FA"/>
+      <stop offset="100%" stop-color="#6DBCE8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Subtle background waves -->
+  <path d="M18 192 C72 176, 128 206, 184 190 C240 174, 298 206, 356 190 C378 184, 396 188, 408 192 L408 242 L18 242 Z" fill="url(#seaBack)"/>
+
+  <!-- Water spout -->
+  <g stroke="#22D3C5" stroke-width="3.5" stroke-linecap="round" fill="none" opacity="0.9">
+    <path d="M148 88 C144 68, 128 56, 114 54"/>
+    <path d="M156 86 C158 64, 174 52, 190 52"/>
+    <circle cx="110" cy="44" r="3" fill="#22D3C5" stroke="none"/>
+    <circle cx="195" cy="43" r="2.5" fill="#22D3C5" stroke="none"/>
+  </g>
+
+  <!-- Floating whale + containers group -->
+  <g>
+    <!-- Stacked containers (original rounded blocks) -->
+    <g>
+      <rect x="176" y="76" width="44" height="28" rx="6" fill="#22D3C5"/>
+      <line x1="188" y1="82" x2="188" y2="98" stroke="#07111F" stroke-width="2" stroke-opacity="0.35"/>
+      <line x1="198" y1="82" x2="198" y2="98" stroke="#07111F" stroke-width="2" stroke-opacity="0.35"/>
+      <line x1="208" y1="82" x2="208" y2="98" stroke="#07111F" stroke-width="2" stroke-opacity="0.35"/>
+
+      <rect x="226" y="76" width="44" height="28" rx="6" fill="#FBBF24"/>
+      <line x1="238" y1="82" x2="238" y2="98" stroke="#07111F" stroke-width="2" stroke-opacity="0.35"/>
+      <line x1="248" y1="82" x2="248" y2="98" stroke="#07111F" stroke-width="2" stroke-opacity="0.35"/>
+      <line x1="258" y1="82" x2="258" y2="98" stroke="#07111F" stroke-width="2" stroke-opacity="0.35"/>
+
+      <rect x="201" y="42" width="44" height="28" rx="6" fill="#34D399"/>
+      <line x1="213" y1="48" x2="213" y2="64" stroke="#07111F" stroke-width="2" stroke-opacity="0.35"/>
+      <line x1="223" y1="48" x2="223" y2="64" stroke="#07111F" stroke-width="2" stroke-opacity="0.35"/>
+      <line x1="233" y1="48" x2="233" y2="64" stroke="#07111F" stroke-width="2" stroke-opacity="0.35"/>
+    </g>
+
+    <!-- Whale tail -->
+    <path d="M294 148 C326 142, 348 122, 358 100 C364 114, 362 128, 352 138 C368 134, 382 140, 392 152 C368 160, 338 164, 302 162 Z" fill="url(#whaleBody)"/>
+
+    <!-- Whale body -->
+    <path d="M88 158 C88 120, 128 96, 178 96 L248 96 C288 96, 314 116, 318 148 C320 178, 286 198, 214 198 L164 198 C114 198, 88 182, 88 158 Z" fill="url(#whaleBody)"/>
+
+    <!-- Belly patch -->
+    <path d="M108 168 C118 186, 150 194, 198 194 C244 194, 276 184, 294 166 C252 174, 180 176, 108 168 Z" fill="url(#whaleBelly)" opacity="0.88"/>
+
+    <!-- Fin -->
+    <path d="M196 154 C216 152, 234 164, 238 182 C218 182, 198 174, 192 162 Z" fill="#0E4F8C"/>
+
+    <!-- Eye & gentle smile -->
+    <circle cx="132" cy="142" r="5" fill="#07111F"/>
+    <circle cx="133.6" cy="140.4" r="1.7" fill="#E8F1FB"/>
+    <path d="M102 164 Q122 174 146 168" stroke="#07111F" stroke-width="2.6" stroke-linecap="round" fill="none" opacity="0.7"/>
+  </g>
+
+  <!-- Foreground wave crest -->
+  <path d="M24 206 C82 192, 138 218, 196 202 C254 186, 312 218, 372 202 C386 198, 398 200, 408 204" fill="none" stroke="#2496ED" stroke-width="4" stroke-linecap="round"/>
+  <path d="M56 222 C110 212, 166 230, 224 218 C278 206, 330 228, 384 218" fill="none" stroke="#22D3C5" stroke-width="2.5" stroke-linecap="round" opacity="0.65"/>
+</svg>
