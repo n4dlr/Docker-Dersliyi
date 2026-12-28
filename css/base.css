@@ -19,7 +19,6 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-body);
   line-height: 1.7;
-  overflow-x: hidden;
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
@@ -63,6 +62,10 @@ a:hover {
 
 code, pre, kbd, samp {
   font-family: var(--font-mono);
+}
+
+code {
+  overflow-wrap: anywhere;
 }
 
 img, svg {

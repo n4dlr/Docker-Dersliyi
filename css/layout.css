@@ -75,7 +75,14 @@
 .grid {
   display: grid;
   gap: var(--sp-4);
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.grid > *,
+.row-wrap > *,
+.stack > *,
+.lesson-shell > * {
+  min-width: 0;
 }
 
 .row-wrap {
@@ -83,12 +90,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
+  min-width: 0;
 }
 
 .stack {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
+  min-width: 0;
 }
 
 /* Bottom Navigation (mobile only) */
@@ -103,7 +112,7 @@
   background: var(--surface);
   border-top: 1px solid var(--border);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   box-shadow: var(--shadow-2);
 }
 
@@ -188,7 +197,7 @@
 /* Lesson 3-column shell (mobile-first: single column) */
 .lesson-shell {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-6);
   align-items: start;
 }
@@ -214,7 +223,7 @@
   border-radius: var(--r-input);
   color: var(--text-muted);
   font-size: var(--text-sm);
-  min-height: 44px;
+  min-height: var(--tap-min);
 }
 
 .lesson-sidebar__link:hover {
@@ -265,7 +274,9 @@
 }
 
 .lesson-toc__link {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
   padding: 6px 10px;
   border-left: 3px solid transparent;
   color: var(--text-muted);
@@ -292,7 +303,7 @@
 
 .lesson-nav-bottom {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-3);
   margin-top: var(--sp-8);
   padding-top: var(--sp-6);
@@ -306,7 +317,7 @@ body.is-focus-mode .lesson-toc {
 }
 
 body.is-focus-mode .lesson-shell {
-  grid-template-columns: 1fr !important;
+  grid-template-columns: minmax(0, 1fr) !important;
 }
 
 /* Lifecycle step highlight */

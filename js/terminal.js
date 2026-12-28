@@ -3,6 +3,25 @@
   "use strict";
   var DG = window.DockerGuide = window.DockerGuide || {};
 
+  var REGISTRY_IMAGES = [
+    "alpine", "nginx", "ubuntu", "redis", "postgres", "mysql",
+    "node", "python", "busybox", "hello-world", "debian", "httpd",
+    "mongo", "rabbitmq"
+  ];
+
+  var KNOWN_CMDS = [
+    "help", "clear", "reset",
+    "docker pull", "docker images", "docker image ls",
+    "docker run", "docker ps", "docker stop", "docker start",
+    "docker rm", "docker rmi", "docker logs", "docker exec",
+    "docker volume", "docker network"
+  ];
+
+  var DOCKER_SUBS = [
+    "pull", "images", "image", "run", "ps", "stop", "start",
+    "rm", "rmi", "logs", "exec", "volume", "network"
+  ];
+
   function freshState() {
     return {
       images: ["alpine:latest", "nginx:alpine"],
@@ -15,7 +34,6 @@
 
   var state = freshState();
   var histIdx = -1;
-  var known = ["help", "clear", "reset", "docker pull", "docker images", "docker image ls", "docker run", "docker ps", "docker stop", "docker start", "docker rm", "docker rmi", "docker logs", "docker volume", "docker network"];
 
   function randId() {
     var chars = "0123456789abcdef";
@@ -24,10 +42,102 @@
     return out;
   }
 
-  function suggest(raw) {
-    var q = raw.toLowerCase();
-    var hit = known.find(function (k) { return k.indexOf(q.split(" ")[0]) !== -1 || q.indexOf(k.split(" ")[0]) !== -1; });
-    return hit || "help";
+  function levenshtein(a, b) {
+    var m = a.length, n = b.length;
+    var dp = [];
+    for (var i = 0; i <= m; i++) {
+      dp[i] = [i];
+      for (var j = 1; j <= n; j++) dp[i][j] = i === 0 ? j : 0;
+    }
+    for (var r = 1; r <= m; r++) {
+      for (var c = 1; c <= n; c++) {
+        var cost = a[r - 1] === b[c - 1] ? 0 : 1;
+        dp[r][c] = Math.min(dp[r - 1][c] + 1, dp[r][c - 1] + 1, dp[r - 1][c - 1] + cost);
+      }
+    }
+    return dp[m][n];
+  }
+
+  function findCloseSuggestion(word, candidates) {
+    var w = (word || "").toLowerCase();
+    if (!w || w.length < 2) return null;
+    var best = null;
+    var bestDist = Infinity;
+    candidates.forEach(function (cand) {
+      var d = levenshtein(w, cand);
+      if (d < bestDist) {
+        bestDist = d;
+        best = cand;
+      }
+    });
+    /* Only suggest when genuinely close (max distance 2, or 1 for short words) */
+    var maxAllowed = w.length <= 3 ? 1 : 2;
+    return bestDist <= maxAllowed ? best : null;
+  }
+
+  function normalizeImage(raw) {
+    var name = (raw || "").trim();
+    if (!name) return "";
+    return name.indexOf(":") === -1 ? name + ":latest" : name;
+  }
+
+  function imageRepoBase(fullName) {
+    var noTag = fullName.split(":")[0];
+    var parts = noTag.split("/");
+    return parts[parts.length - 1].toLowerCase();
+  }
+
+  function isKnownRegistryImage(fullName) {
+    var repo = imageRepoBase(fullName);
+    return REGISTRY_IMAGES.indexOf(repo) !== -1;
+  }
+
+  function extractHostPort(portSpec) {
+    if (!portSpec) return "";
+    var p = String(portSpec).split("/")[0];
+    var parts = p.split(":");
+    if (parts.length === 2) return parts[0];
+    if (parts.length === 3) return parts[1];
+    return "";
+  }
+
+  function simulateExec(container, cmdParts, user, workdir) {
+    if (!cmdParts.length) {
+      return { lines: [{ cls: "err", text: "İstifadə: docker exec [OPTIONS] CONTAINER COMMAND [ARG...]" }] };
+    }
+    var bin = cmdParts[0];
+    var rest = cmdParts.slice(1);
+    var dir = workdir || "/";
+    var who = user || "root";
+
+    if (bin === "sh" || bin === "bash") {
+      if (rest[0] === "-c" && rest.length > 1) {
+        return simulateExec(container, rest.slice(1).join(" ").replace(/^['"]|['"]$/g, "").split(/\s+/), who, dir);
+      }
+      return { lines: [{ cls: "ok", text: "(simulyasiya: " + container.name + " daxilində " + bin + " sessiyası açıldı, dir=" + dir + ", user=" + who + ")" }] };
+    }
+    if (bin === "whoami") return { lines: [{ cls: "ok", text: who }] };
+    if (bin === "pwd") return { lines: [{ cls: "ok", text: dir }] };
+    if (bin === "id") return { lines: [{ cls: "ok", text: who === "root" ? "uid=0(root) gid=0(root)" : "uid=1000(" + who + ") gid=1000(" + who + ")" }] };
+    if (bin === "ls") return { lines: [{ cls: "ok", text: "app  bin  etc  home  lib  tmp  usr  var" }] };
+    if (bin === "uname") return { lines: [{ cls: "ok", text: "Linux " + container.id.slice(0, 12) + " x86_64 GNU/Linux" }] };
+    if (bin === "echo") return { lines: [{ cls: "ok", text: rest.join(" ") }] };
+    if (bin === "env") {
+      return {
+        lines: [
+          { cls: "ok", text: "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" },
+          { cls: "ok", text: "HOSTNAME=" + container.id.slice(0, 12) },
+          { cls: "ok", text: "HOME=" + (who === "root" ? "/root" : "/home/" + who) }
+        ]
+      };
+    }
+    if (bin === "nginx" && rest[0] === "-t") {
+      if (container.image.indexOf("nginx") === -1) {
+        return { lines: [{ cls: "err", text: "exec failed: 'nginx' tapılmadı (" + container.image + ")." }] };
+      }
+      return { lines: [{ cls: "ok", text: "nginx: configuration file /etc/nginx/nginx.conf test is successful" }] };
+    }
+    return { lines: [{ cls: "err", text: "Simulyator exec daxilində '" + bin + "' əmrini tanımır. Dəstəklənənlər: sh, bash, ls, pwd, whoami, id, echo, env, uname, nginx -t" }] };
   }
 
   function execCommand(rawInput) {
@@ -47,6 +157,7 @@
           { cls: "ok", text: "Dəstəklənən simulyasiya komandaları:" },
           { cls: "", text: "  docker pull <image> | docker images | docker ps [-a]" },
           { cls: "", text: "  docker run [-d] [--name ad] [-p 8080:80] <image>" },
+          { cls: "", text: "  docker exec [-it] [-u user] [-w dir] <ad> <əmr>" },
           { cls: "", text: "  docker stop <ad> | docker start <ad> | docker logs <ad>" },
           { cls: "", text: "  docker rm [-f] <ad> | docker rmi <image>" },
           { cls: "", text: "  docker volume create|ls|rm <ad>" },
@@ -58,10 +169,17 @@
 
     var parts = input.split(/\s+/);
     if (parts[0] !== "docker") {
-      return { lines: [{ cls: "err", text: "Naməlum komanda: '" + parts[0] + "'. Təklif: " + suggest(input) }] };
+      var closeTop = findCloseSuggestion(parts[0], ["docker", "help", "clear", "reset"]);
+      var msg = "Naməlum komanda: '" + parts[0] + "'.";
+      if (closeTop) msg += " Bəlkə bunu nəzərdə tuturdunuz: " + closeTop + "?";
+      return { lines: [{ cls: "err", text: msg }] };
     }
+
     var sub = parts[1];
     var args = parts.slice(2);
+    if (!sub) {
+      return { lines: [{ cls: "err", text: "Alt komanda yazılmayıb. Siyahı üçün: help" }] };
+    }
 
     if (sub === "images" || (sub === "image" && args[0] === "ls")) {
       var out = [{ cls: "", text: "REPOSITORY          TAG       SIZE" }];
@@ -73,9 +191,11 @@
     }
 
     if (sub === "pull") {
-      var imgName = args[0];
+      var imgName = normalizeImage(args[0]);
       if (!imgName) return { lines: [{ cls: "err", text: "Image adı yazılmayıb. Nümunə: docker pull alpine" }] };
-      if (imgName.indexOf(":") === -1) imgName += ":latest";
+      if (state.images.indexOf(imgName) === -1 && !isKnownRegistryImage(imgName)) {
+        return { lines: [{ cls: "err", text: "Xəta: '" + imgName + "' image-i tapılmadı (repository does not exist)." }] };
+      }
       if (state.images.indexOf(imgName) === -1) state.images.push(imgName);
       return { lines: [{ cls: "ok", text: imgName + " yükləndi (simulyasiya)." }] };
     }
@@ -91,15 +211,56 @@
         else { image = args[i]; break; }
       }
       if (!image) return { lines: [{ cls: "err", text: "Image göstərilməyib. Nümunə: docker run -d --name web -p 8080:80 nginx:alpine" }] };
-      if (image.indexOf(":") === -1) image += ":latest";
-      if (state.images.indexOf(image) === -1) state.images.push(image);
+      image = normalizeImage(image);
+      if (state.images.indexOf(image) === -1 && !isKnownRegistryImage(image)) {
+        return { lines: [{ cls: "err", text: "Xəta: '" + image + "' image-i tapılmadı (Unable to find image locally or in registry)." }] };
+      }
       if (!name) name = "ctr-" + randId().slice(0, 4);
       if (state.containers.some(function (c) { return c.name === name; })) {
         return { lines: [{ cls: "err", text: "Xəta: '" + name + "' adlı container artıq mövcuddur. Başqa --name seçin." }] };
       }
+      var hostPort = extractHostPort(port);
+      if (hostPort) {
+        var portOwner = state.containers.find(function (c) {
+          return c.status === "running" && extractHostPort(c.port) === hostPort;
+        });
+        if (portOwner) {
+          return { lines: [{ cls: "err", text: "Bind for 0.0.0.0:" + hostPort + " failed: port is already allocated (məşğuldur: " + portOwner.name + ")." }] };
+        }
+      }
+      if (state.images.indexOf(image) === -1) state.images.push(image);
       var id = randId();
-      state.containers.push({ id: id, name: name, image: image, status: "running", port: port, logs: ["[" + name + "] Started from " + image + (port ? " on " + port : "")] });
+      state.containers.push({
+        id: id,
+        name: name,
+        image: image,
+        status: "running",
+        port: port,
+        logs: ["[" + name + "] Started from " + image + (port ? " on " + port : "")]
+      });
       return { lines: [{ cls: "ok", text: id + " (" + name + " işə salındı)" }] };
+    }
+
+    if (sub === "exec") {
+      var execUser = "";
+      var execWorkdir = "";
+      var idxTarget = -1;
+      for (var e = 0; e < args.length; e++) {
+        if ((args[e] === "-u" || args[e] === "--user") && args[e + 1]) { execUser = args[++e]; }
+        else if ((args[e] === "-w" || args[e] === "--workdir") && args[e + 1]) { execWorkdir = args[++e]; }
+        else if (args[e][0] === "-") { continue; }
+        else { idxTarget = e; break; }
+      }
+      if (idxTarget === -1) {
+        return { lines: [{ cls: "err", text: "İstifadə: docker exec [-it] [-u user] [-w dir] CONTAINER COMMAND" }] };
+      }
+      var targetName = args[idxTarget];
+      var execTarget = state.containers.find(function (c) { return c.name === targetName || c.id.indexOf(targetName) === 0; });
+      if (!execTarget) return { lines: [{ cls: "err", text: "Container tapılmadı: " + targetName }] };
+      if (execTarget.status !== "running") {
+        return { lines: [{ cls: "err", text: "Xəta: '" + execTarget.name + "' container-i işləmir. Əvvəl: docker start " + execTarget.name }] };
+      }
+      return simulateExec(execTarget, args.slice(idxTarget + 1), execUser, execWorkdir);
     }
 
     if (sub === "ps") {
@@ -124,6 +285,15 @@
     if (sub === "start") {
       var srTarget = state.containers.find(function (c) { return c.name === args[0] || c.id.indexOf(args[0]) === 0; });
       if (!srTarget) return { lines: [{ cls: "err", text: "Container tapılmadı: " + (args[0] || "") }] };
+      var srPort = extractHostPort(srTarget.port);
+      if (srPort) {
+        var srOwner = state.containers.find(function (c) {
+          return c !== srTarget && c.status === "running" && extractHostPort(c.port) === srPort;
+        });
+        if (srOwner) {
+          return { lines: [{ cls: "err", text: "Bind for 0.0.0.0:" + srPort + " failed: port is already allocated (məşğuldur: " + srOwner.name + ")." }] };
+        }
+      }
       srTarget.status = "running";
       srTarget.logs.push("[" + srTarget.name + "] Yenidən işə salındı");
       return { lines: [{ cls: "ok", text: srTarget.name }] };
@@ -142,7 +312,8 @@
     }
 
     if (sub === "rmi") {
-      var ri = state.images.findIndex(function (im) { return im === args[0] || im === args[0] + ":latest"; });
+      var targetImg = normalizeImage(args[0]);
+      var ri = state.images.findIndex(function (im) { return im === targetImg; });
       if (ri === -1) return { lines: [{ cls: "err", text: "Image tapılmadı: " + (args[0] || "") }] };
       var inUse = state.containers.some(function (c) { return c.image === state.images[ri]; });
       if (inUse) return { lines: [{ cls: "err", text: "Xəta: Bu image container tərəfindən istifadə olunur. Əvvəl container-i silin." }] };
@@ -186,7 +357,10 @@
       return { lines: [{ cls: "err", text: "İstifadə: docker network create|ls|rm <ad>" }] };
     }
 
-    return { lines: [{ cls: "err", text: "Simulyatorda dəstəklənməyən komanda: '" + input + "'. Təklif: " + suggest(input) }] };
+    var closeSub = findCloseSuggestion(sub, DOCKER_SUBS);
+    var errMsg = "Simulyatorda dəstəklənməyən komanda: 'docker " + sub + "'.";
+    if (closeSub) errMsg += " Bəlkə bunu nəzərdə tuturdunuz: docker " + closeSub + "?";
+    return { lines: [{ cls: "err", text: errMsg }] };
   }
 
   function mountTerminal(host) {
@@ -206,7 +380,6 @@
     layout.className = "grid grid--2";
     layout.style.alignItems = "start";
 
-    /* Left: Terminal */
     var termCard = document.createElement("div");
     termCard.className = "terminal-box stack";
 
@@ -215,7 +388,9 @@
     output.style.minHeight = "220px";
     output.style.maxHeight = "340px";
     output.style.overflowY = "auto";
+    output.style.overflowX = "auto";
     output.style.whiteSpace = "pre-wrap";
+    output.style.overflowWrap = "anywhere";
 
     function appendLine(text, cls) {
       var d = document.createElement("div");
@@ -231,7 +406,7 @@
 
     var quickRow = document.createElement("div");
     quickRow.className = "chip-bar";
-    ["docker ", "ps", "run ", "-d ", "-p 8080:80 ", "--name web ", "help"].forEach(function (tok) {
+    ["docker ", "ps", "run ", "exec -it ", "-d ", "-p 8080:80 ", "--name web ", "help"].forEach(function (tok) {
       var b = document.createElement("button");
       b.type = "button";
       b.className = "chip";
@@ -245,11 +420,12 @@
 
     var form = document.createElement("form");
     form.className = "row-wrap";
-    form.style.flexWrap = "nowrap";
     var inputEl = document.createElement("input");
     inputEl.type = "text";
     inputEl.className = "search-box__input";
     inputEl.style.paddingLeft = "12px";
+    inputEl.style.flex = "1 1 180px";
+    inputEl.style.minWidth = "0";
     inputEl.placeholder = "docker run -d --name web -p 8080:80 nginx:alpine";
     inputEl.setAttribute("aria-label", "Terminal komanda sahəsi");
     var runBtn = document.createElement("button");
@@ -263,7 +439,6 @@
     termCard.appendChild(quickRow);
     termCard.appendChild(form);
 
-    /* Right: Live state panel */
     var stateCard = document.createElement("div");
     stateCard.className = "card stack";
     function renderState() {
@@ -274,7 +449,7 @@
       stateCard.appendChild(h);
       [
         ["Images", state.images],
-        ["Containers", state.containers.map(function (c) { return c.name + " (" + c.status + ")"; })],
+        ["Containers", state.containers.map(function (c) { return c.name + " (" + c.status + (c.port ? ", " + c.port : "") + ")"; })],
         ["Volumes", state.volumes],
         ["Networks", state.networks]
       ].forEach(function (pair) {
@@ -314,7 +489,7 @@
         inputEl.value = state.history[histIdx] || "";
       } else if (e.key === "Tab") {
         e.preventDefault();
-        var hit = known.find(function (k) { return k.indexOf(inputEl.value) === 0; });
+        var hit = KNOWN_CMDS.find(function (k) { return k.indexOf(inputEl.value) === 0; });
         if (hit) inputEl.value = hit + " ";
       }
     });
