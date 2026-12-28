@@ -386,3 +386,35 @@ window.DockerGuide.quizzes[42] = [
   { q: "MySQL container-inə birbaşa CLI ilə girmək üçün hansı komanda işlədilir?", options: ["docker compose exec db mysql -u root -p", "docker run mysql", "docker db shell", "docker attach db"], answer: 0, explanation: "exec işləyən servisə təhlükəsiz qoşulur." },
   { q: "PHP form kodunda MySQL host ünvanı nə olmalıdır?", options: ["localhost", "db (servis adı)", "nginx", "host.local"], answer: 1, explanation: "Compose DNS servis adı ilə əlaqə yaradır." }
 ];
+
+window.DockerGuide.quizzes[43] = [
+  { q: "GitHub Actions-da GHCR-ə push üçün hansı permission lazımdır?", options: ["issues: read", "packages: write", "wiki: write", "pages: read"], answer: 1, explanation: "GHCR paketinə yazmaq üçün packages: write tələb olunur." },
+  { q: "Yalnız :latest tagı push etmək niyə risklidir?", options: ["Image böyüyür", "Rollback etmək çətinləşir", "Build işləmir", "Linux qəbul etmir"], answer: 1, explanation: "Versiya və ya commit SHA tagı da saxlamaq vacibdir." },
+  { q: "docker login zamanı parolu tarixçədə göstərməmək üçün hansı flag işlədilir?", options: ["--password-stdin", "--pass-open", "--save-pass", "--no-tty"], answer: 0, explanation: "Token pipe ilə stdin-dən verilir." },
+  { q: "Production serverdə tövsiyə edilən CI/CD axını hansıdır?", options: ["Serverdə manual build et", "CI-da build+push et, serverdə yalnız pull+up et", "FTP ilə fayl at", "RAM-da saxla"], answer: 1, explanation: "Server yükü azalır və build təkrarlanabilir olur." },
+  { q: "GitHub Actions-da avtomatik yaradılan müvəqqəti registry açarı?", options: ["secrets.GITHUB_TOKEN", "secrets.SSH_PORT", "env.HOME", "env.PATH"], answer: 0, explanation: "Şəxsi parol yazmağa ehtiyac qalmır." }
+];
+
+window.DockerGuide.quizzes[44] = [
+  { q: "json-file loglarının server diskini doldurmaması üçün hansı iki parametr yazılır?", options: ["max-size və max-file", "min-cpu və min-ram", "port və host", "tag və user"], answer: 0, explanation: "Məsələn, max-size: 10m, max-file: 3." },
+  { q: "Container daxilindəki proqram loglarını hara yazmalıdır?", options: ["stdout / stderr", "/var/log/desktop.txt", "USB diskə", "README faylına"], answer: 0, explanation: "Docker log driver onları toplayır və rotate edir." },
+  { q: "Son 30 dəqiqənin loglarını göstərən flag hansıdır?", options: ["--since 30m", "--last 30", "--wait 30", "--time 30"], answer: 0, explanation: "docker logs --since 30m api." },
+  { q: "docker stats əmrini cron/skript üçün bir dəfəlik çıxışla işlədən flag?", options: ["--no-stream", "--once-only", "--stop", "--json"], answer: 0, explanation: "Anlıq CPU/RAM cədvəli verib bitir." },
+  { q: "max-size: 10m və max-file: 3 olduqda maksimum log ölçüsü nə qədərdir?", options: ["10 MB", "30 MB", "3 MB", "Limitsiz"], answer: 1, explanation: "3 fayl × 10 MB = 30 MB." }
+];
+
+window.DockerGuide.quizzes[45] = [
+  { q: "Production Dockerfile-da container-i root əvəzinə adi istifadəçi ilə işlədən instruksiya?", options: ["USER app", "RUN root", "OWNER app", "LOGIN app"], answer: 0, explanation: "Non-root işlətmək hücum təsirini kəskin azaldır." },
+  { q: "Faylları birbaşa non-root sahibliyində kopyalamaq üçün COPY flag-ı?", options: ["--chown=app:app", "--perm=777", "--as=root", "--mode=open"], answer: 0, explanation: "COPY --chown=app:app dist/ ./dist/." },
+  { q: "Bütün əlavə Linux kernel hüquqlarını ləğv edən docker run flag-ı?", options: ["--cap-drop ALL", "--no-net", "--rm", "--detach"], answer: 0, explanation: "Yalnız lazım olan hüquqlar --cap-add ilə verilir." },
+  { q: "İşləyən container-də aktiv UID-i yoxlamaq üçün komanda?", options: ["docker exec app id", "docker ls id", "docker info uid", "docker top user"], answer: 0, explanation: "uid=0 çıxırsa container hələ root ilə işləyir." },
+  { q: "Image-i tam dəyişməz etmək üçün tag əvəzinə nə ilə bərkitmək olar?", options: ["@sha256 digest", ":latest", ":dev", ":nightly"], answer: 0, explanation: "Hər build eyni baytlarla olan baza image-dən qurulur." }
+];
+
+window.DockerGuide.quizzes[46] = [
+  { q: "Reverse proxy arxasında internetə hansı portlar açılmalıdır?", options: ["Yalnız 80 və 443", "5432 və 3306", "3000 və 9000", "Bütün portlar"], answer: 0, explanation: "API və DB daxili Docker şəbəkəsində gizli qalmalıdır." },
+  { q: "Caddy-də HTTPS sertifikatlarını restart-dan sonra qoruyan volume yolu?", options: ["/data", "/tmp", "/etc/hosts", "/var/cache"], answer: 0, explanation: "caddy_data:/data Let's Encrypt rate limitini önləyir." },
+  { q: "Caddyfile-də sorğunu daxili api:3000 servisinə ötürən direktiv?", options: ["reverse_proxy api:3000", "forward localhost", "redirect db", "expose 3000"], answer: 0, explanation: "Compose daxili DNS servis adını həll edir." },
+  { q: "Konfiq faylını container-ə dəyişilməz (read-only) qoşmaq üçün mount sonluğu?", options: [":ro", ":rw", ":del", ":sys"], answer: 0, explanation: "./Caddyfile:/etc/caddy/Caddyfile:ro." },
+  { q: "Reverse proxy arxasında api servisində compose.yaml-da nə olmamalıdır?", options: ["ports: bölməsi (xarici açılış)", "environment:", "networks:", "restart:"], answer: 0, explanation: "Xarici port açılmadan proxy daxili şəbəkədən qoşulur." }
+];
