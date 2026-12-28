@@ -439,6 +439,15 @@
     termCard.appendChild(quickRow);
     termCard.appendChild(form);
 
+    var QUESTS = [
+      { id: "d1", label: "Yeni image yüklə (docker pull redis)", test: function () { return state.history.some(function (c) { return /\bdocker\s+pull\b/.test(c); }); } },
+      { id: "d2", label: "Container işə sal (docker run -d -p 8080:80 --name web nginx:alpine)", test: function () { return state.containers.length > 0; } },
+      { id: "d3", label: "Aktiv container-lərə bax (docker ps)", test: function () { return state.history.some(function (c) { return /\bdocker\s+ps\b/.test(c); }); } },
+      { id: "d4", label: "Container daxilinə gir (docker exec -it web sh)", test: function () { return state.history.some(function (c) { return /\bdocker\s+exec\b/.test(c); }); } },
+      { id: "d5", label: "Qalıcı volume yarat (docker volume create pgdata)", test: function () { return state.volumes.length > 0; } },
+      { id: "d6", label: "Öz şəbəkəni yarat (docker network create appnet)", test: function () { return state.networks.length > 3; } }
+    ];
+    var questDone = {};
     var stateCard = document.createElement("div");
     stateCard.className = "card stack";
     function renderState() {
@@ -465,6 +474,29 @@
         box.appendChild(val);
         stateCard.appendChild(box);
       });
+
+      var qCount = 0;
+      var qHead = document.createElement("div");
+      qHead.className = "small";
+      qHead.style.fontWeight = "700";
+      qHead.style.marginTop = "8px";
+      qHead.style.paddingTop = "8px";
+      qHead.style.borderTop = "1px solid var(--border)";
+      var qList = document.createElement("div");
+      qList.className = "stack";
+      qList.style.gap = "4px";
+      QUESTS.forEach(function (q) {
+        if (q.test()) questDone[q.id] = true;
+        if (questDone[q.id]) qCount++;
+        var it = document.createElement("div");
+        it.className = "xs";
+        it.style.color = questDone[q.id] ? "var(--success)" : "var(--text-muted)";
+        it.textContent = (questDone[q.id] ? "✓ " : "○ ") + q.label;
+        qList.appendChild(it);
+      });
+      qHead.textContent = "Praktik Tapşırıqlar (" + qCount + " / " + QUESTS.length + ")";
+      stateCard.appendChild(qHead);
+      stateCard.appendChild(qList);
     }
 
     form.addEventListener("submit", function (e) {
