@@ -12,14 +12,14 @@
   var KNOWN_CMDS = [
     "help", "clear", "reset",
     "docker pull", "docker images", "docker image ls",
-    "docker run", "docker ps", "docker stop", "docker start",
-    "docker rm", "docker rmi", "docker logs", "docker exec",
-    "docker volume", "docker network"
+    "docker run", "docker ps", "docker stop", "docker start", "docker restart",
+    "docker rm", "docker rmi", "docker logs", "docker exec", "docker inspect",
+    "docker build", "docker compose", "docker volume", "docker network"
   ];
 
   var DOCKER_SUBS = [
-    "pull", "images", "image", "run", "ps", "stop", "start",
-    "rm", "rmi", "logs", "exec", "volume", "network"
+    "pull", "images", "image", "run", "ps", "stop", "start", "restart",
+    "rm", "rmi", "logs", "exec", "inspect", "build", "compose", "volume", "network"
   ];
 
   function freshState() {
@@ -324,6 +324,47 @@
       var lt = state.containers.find(function (c) { return c.name === args[0] || c.id.indexOf(args[0]) === 0; });
       if (!lt) return { lines: [{ cls: "err", text: "Container tapılmadı: " + (args[0] || "") }] };
       return { lines: lt.logs.map(function (l) { return { cls: "", text: l }; }) };
+    }
+
+    if (sub === "restart") {
+      var rt = state.containers.find(function (c) { return c.name === args[0] || c.id.indexOf(args[0]) === 0; });
+      if (!rt) return { lines: [{ cls: "err", text: "Container tapılmadı: " + (args[0] || "") }] };
+      rt.status = "Up (restarted)";
+      rt.logs.push("Restarted at " + new Date().toISOString().slice(11, 19));
+      return { lines: [{ cls: "ok", text: rt.name }] };
+    }
+
+    if (sub === "inspect") {
+      var target = args[0] || "";
+      var ic = state.containers.find(function (c) { return c.name === target || c.id.indexOf(target) === 0; });
+      if (ic) {
+        return { lines: [{ cls: "ok", text: JSON.stringify([{ Id: ic.id, Name: "/" + ic.name, Image: ic.image, State: ic.status, Port: ic.port || null }], null, 2) }] };
+      }
+      var imgNorm = normalizeImage(target);
+      if (state.images.indexOf(imgNorm) !== -1) {
+        return { lines: [{ cls: "ok", text: JSON.stringify([{ RepoTags: [imgNorm], Architecture: "amd64", Os: "linux" }], null, 2) }] };
+      }
+      return { lines: [{ cls: "err", text: "Obyekt tapılmadı: " + target }] };
+    }
+
+    if (sub === "build") {
+      var tIdx = args.indexOf("-t");
+      var tag = (tIdx !== -1 && args[tIdx + 1]) ? normalizeImage(args[tIdx + 1]) : "my-app:latest";
+      if (state.images.indexOf(tag) === -1) state.images.push(tag);
+      return { lines: [
+        { cls: "", text: "[Simulyator] BuildKit addımları icra olunur..." },
+        { cls: "", text: "=> [1/3] FROM base image" },
+        { cls: "", text: "=> [2/3] COPY . /app" },
+        { cls: "ok", text: "=> naming to docker.io/library/" + tag + " (tamamlandı)" }
+      ] };
+    }
+
+    if (sub === "compose") {
+      var cAct = args[0] || "ps";
+      if (cAct === "up") return { lines: [{ cls: "ok", text: "[Simulyator] compose.yaml oxundu: servislər lokal simulyasiyada qaldırılır. Real çoxservisli stack üçün lokal Docker Desktop/Engine istifadə edin." }] };
+      if (cAct === "down") return { lines: [{ cls: "ok", text: "[Simulyator] compose.yaml servisləri dayandırıldı (named volume-lar qorunur)." }] };
+      if (cAct === "ps") return { lines: state.containers.length ? state.containers.map(function (c) { return { cls: "", text: c.name + "   " + c.status }; }) : [{ cls: "", text: "(aktiv compose servisi yoxdur)" }] };
+      return { lines: [{ cls: "err", text: "İstifadə: docker compose up|down|ps" }] };
     }
 
     if (sub === "volume") {

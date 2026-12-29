@@ -78,6 +78,30 @@
     getTasksDoneCount: function () { return Object.keys(state.completedTasks).length; },
     getAllQuizScores: function () { return state.quizScores; },
     isLessonDone: function (id) { return !!state.completedLessons[id]; },
+    exportData: function () { return JSON.stringify(Object.assign({ version: 2 }, state), null, 2); },
+    importData: function (jsonStr) {
+      try {
+        var parsed = JSON.parse(jsonStr);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { ok: false, error: "Yanlış JSON strukturu." };
+        var safe = function (o) {
+          var res = {};
+          if (o && typeof o === "object" && !Array.isArray(o)) {
+            Object.keys(o).forEach(function (k) {
+              if (k !== "__proto__" && k !== "constructor" && k !== "prototype") res[k] = o[k];
+            });
+          }
+          return res;
+        };
+        state.completedLessons = safe(parsed.completedLessons);
+        state.completedTasks = safe(parsed.completedTasks);
+        state.quizScores = safe(parsed.quizScores);
+        state.scrollPositions = safe(parsed.scrollPositions);
+        state.lastLessonId = typeof parsed.lastLessonId === "number" && parsed.lastLessonId >= 1 ? Math.floor(parsed.lastLessonId) : 1;
+        corrupted = false;
+        save();
+        return { ok: true };
+      } catch (e) { return { ok: false, error: "JSON oxuna bilmədi: " + e.message }; }
+    },
     setLessonDone: function (id, done) {
       if (done) state.completedLessons[id] = true;
       else delete state.completedLessons[id];
