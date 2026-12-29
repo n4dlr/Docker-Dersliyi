@@ -138,6 +138,19 @@ cd Docker-Dersliyi
 
 ---
 
+## ✅ Test, CI və Sənədlər
+
+```bash
+node scripts/validate.js
+```
+
+- **Avtomatik CI:** `.github/workflows/ci.yml` hər `push` və `pull_request`-də sintaksis, link, təhlükəsizlik (`eval`/`new Function`/`innerHTML`), quiz bütövlüyü və qarışdırma məntiqini yoxlayır.
+- **Terminal təkmilləşdirmələri:** **6 avtomatik tapşırıq**, `docker restart`, `docker inspect`, `docker build` (tədris simulyasiyası) və `docker compose up|down|ps`.
+- **Yaddaş:** `js/progress.js` — `exportData()` / `importData()`, prototype-pollution qoruması və pozulmuş data aşkarlaması.
+- **Əlavə sənədlər:** [AUDIT_REPORT.md](AUDIT_REPORT.md) · [TESTING.md](TESTING.md) · [SECURITY.md](SECURITY.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [CHANGELOG.md](CHANGELOG.md)
+
+---
+
 ## 🔗 Dərslik seriyası
 
 | Layihə | Mövzu | Həcmi |
