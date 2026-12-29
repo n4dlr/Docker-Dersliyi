@@ -28,6 +28,7 @@
       containers: [],
       volumes: [],
       networks: ["bridge", "host", "none"],
+      compose: { project: "demo-app", active: false, services: ["web", "db"], volume: "demo_pgdata", network: "demo_default" },
       history: []
     };
   }
@@ -361,10 +362,66 @@
 
     if (sub === "compose") {
       var cAct = args[0] || "ps";
-      if (cAct === "up") return { lines: [{ cls: "ok", text: "[Simulyator] compose.yaml oxundu: servislər lokal simulyasiyada qaldırılır. Real çoxservisli stack üçün lokal Docker Desktop/Engine istifadə edin." }] };
-      if (cAct === "down") return { lines: [{ cls: "ok", text: "[Simulyator] compose.yaml servisləri dayandırıldı (named volume-lar qorunur)." }] };
-      if (cAct === "ps") return { lines: state.containers.length ? state.containers.map(function (c) { return { cls: "", text: c.name + "   " + c.status }; }) : [{ cls: "", text: "(aktiv compose servisi yoxdur)" }] };
-      return { lines: [{ cls: "err", text: "İstifadə: docker compose up|down|ps" }] };
+      var cp = state.compose;
+      if (cAct === "up") {
+        if (state.images.indexOf("nginx:alpine") === -1) state.images.push("nginx:alpine");
+        if (state.images.indexOf("postgres:16-alpine") === -1) state.images.push("postgres:16-alpine");
+        if (state.volumes.indexOf(cp.volume) === -1) state.volumes.push(cp.volume);
+        if (state.networks.indexOf(cp.network) === -1) state.networks.push(cp.network);
+        ["web", "db"].forEach(function (svc) {
+          var cname = cp.project + "-" + svc + "-1";
+          var existing = state.containers.find(function (c) { return c.name === cname; });
+          if (existing) { existing.status = "Up"; return; }
+          state.containers.push({
+            id: randId(),
+            name: cname,
+            image: svc === "web" ? "nginx:alpine" : "postgres:16-alpine",
+            status: "Up",
+            port: svc === "web" ? "8080:80" : "",
+            volume: svc === "db" ? cp.volume : "",
+            network: cp.network,
+            composeProject: cp.project,
+            logs: ["[" + svc + "] compose servisi başladı (" + cp.project + ")"]
+          });
+        });
+        cp.active = true;
+        return { lines: [
+          { cls: "ok", text: "[+] Running 4/4 (" + cp.project + ")" },
+          { cls: "", text: " ✔ Network " + cp.network + " Created" },
+          { cls: "", text: " ✔ Volume " + cp.volume + " Created" },
+          { cls: "ok", text: " ✔ Container " + cp.project + "-db-1 Started (daxili şəbəkə)" },
+          { cls: "ok", text: " ✔ Container " + cp.project + "-web-1 Started (8080:80)" }
+        ] };
+      }
+      if (cAct === "ps") {
+        var cList = state.containers.filter(function (c) { return c.composeProject === cp.project; });
+        return { lines: cList.length ? cList.map(function (c) { return { cls: "ok", text: c.name + "   " + c.image + "   " + c.status + (c.port ? "   " + c.port : "") }; }) : [{ cls: "", text: "(aktiv compose servisi yoxdur — docker compose up -d)" }] };
+      }
+      if (cAct === "logs") {
+        var cLogs = state.containers.filter(function (c) { return c.composeProject === cp.project; });
+        if (!cLogs.length) return { lines: [{ cls: "", text: "(compose loqu yoxdur)" }] };
+        var outLines = [];
+        cLogs.forEach(function (c) { c.logs.forEach(function (l) { outLines.push({ cls: "", text: c.name + " | " + l }); }); });
+        return { lines: outLines };
+      }
+      if (cAct === "restart") {
+        var cRst = state.containers.filter(function (c) { return c.composeProject === cp.project; });
+        if (!cRst.length) return { lines: [{ cls: "err", text: "Restart ediləcək compose servisi yoxdur." }] };
+        cRst.forEach(function (c) { c.status = "Up (restarted)"; });
+        return { lines: [{ cls: "ok", text: cp.project + " servisləri yenidən başladıldı (" + cRst.length + ")." }] };
+      }
+      if (cAct === "config") {
+        return { lines: [{ cls: "", text: "name: " + cp.project + "\nservices:\n  web: { image: nginx:alpine, ports: ['8080:80'], networks: ['" + cp.network + "'] }\n  db:  { image: postgres:16-alpine, volumes: ['" + cp.volume + ":/var/lib/postgresql/data'], networks: ['" + cp.network + "'] }" }] };
+      }
+      if (cAct === "down") {
+        var dropVol = args.indexOf("-v") !== -1;
+        state.containers = state.containers.filter(function (c) { return c.composeProject !== cp.project; });
+        state.networks = state.networks.filter(function (n) { return n !== cp.network; });
+        if (dropVol) state.volumes = state.volumes.filter(function (v) { return v !== cp.volume; });
+        cp.active = false;
+        return { lines: [{ cls: "ok", text: "[+] " + cp.project + " dayandırıldı və container-lər silindi" + (dropVol ? " (volume silindi)." : " (named volume '" + cp.volume + "' qorundu).") }] };
+      }
+      return { lines: [{ cls: "err", text: "İstifadə: docker compose up|ps|logs|restart|config|down [-v]" }] };
     }
 
     if (sub === "volume") {
@@ -374,6 +431,8 @@
         return { lines: [{ cls: "ok", text: args[1] }] };
       }
       if (args[0] === "rm" && args[1]) {
+        var volUsed = state.containers.find(function (c) { return c.volume === args[1]; });
+        if (volUsed) return { lines: [{ cls: "err", text: "Xəta: '" + args[1] + "' volume-u istifadədədir (" + volUsed.name + ")." }] };
         var vi = state.volumes.indexOf(args[1]);
         if (vi === -1) return { lines: [{ cls: "err", text: "Volume tapılmadı: " + args[1] }] };
         state.volumes.splice(vi, 1);

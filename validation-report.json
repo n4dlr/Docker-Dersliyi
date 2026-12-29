@@ -1,0 +1,13 @@
+{
+  "repository": "Docker-Dersliyi",
+  "totalLessons": 46,
+  "totalQuizGroups": 46,
+  "totalQuestions": 230,
+  "invalidQuestions": 0,
+  "duplicateIds": 0,
+  "duplicateQuestions": 0,
+  "duplicateOptions": 0,
+  "missingAnswers": 0,
+  "invalidCorrectAnswers": 0,
+  "status": "PASS"
+}
